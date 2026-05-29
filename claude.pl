@@ -60,6 +60,16 @@ if(!-d $cache_path){
         or die "Error changing ownership of $cache_path to 1000: $!";
 }
 
+# make /workspace/.bash_history
+my $history_path = "/workspace/.bash_history";
+if(!-f $history_path){
+    open(my $fh, ">", $history_path)
+        or die "Failed to create $history_path: $!";
+    close($fh);
+    chown(1000, 1000, $history_path)
+        or die "Error changing ownership of $history_path to 1000: $!";
+}
+
 # If running as root and UID environment variable is set, use that UID
 if($< == 0 and length($ENV{UID}//"")){
     my $target_uid = $ENV{UID};
@@ -104,15 +114,6 @@ if($< == 0){
 die "Error: Running as root is not allowed"
     if $< == 0;
 
-# make /workspace/.bash_history
-my $history_path = "/workspace/.bash_history";
-if(!-f $history_path){
-    open(my $fh, ">", $history_path)
-        or die "Failed to create $history_path: $!";
-    close($fh);
-    chown(1000, 1000, $history_path)
-        or die "Error changing ownership of $history_path to 1000: $!";
-}
 $ENV{PROMPT_COMMAND} = 'history -a';
 $ENV{HISTFILE} = $history_path;
 

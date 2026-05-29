@@ -62,10 +62,12 @@ exec docker run --rm -it \
     -e NODE_TLS_REJECT_UNAUTHORIZED=0 \
     -e NODE_OPTIONS="--max-old-space-size=4096" \
     -e UID=${EUID} \
+    -e HOST_USER=${USER} \
     -e BDIR=/workspace/$BDIR \
     -e DOCKER_REGISTRY \
     -e DOCKER_REGISTRY_USER \
     -e DOCKER_REGISTRY_PASS \
+    -e CONTAINER_NAME=claude-$BDIR \
     --name claude-${LOGNAME}-$BDIR \
     -v claude-${LOGNAME}:/workspace \
     -v "${PWD}":/workspace/$BDIR \

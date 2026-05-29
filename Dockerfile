@@ -1,7 +1,9 @@
-FROM node:20 AS runtime
+FROM node:20 AS base
 
 ARG TZ
 ENV TZ="$TZ"
+
+ARG CLAUDE_CODE_VERSION=2.1.150
 
 # Install basic development tools and iptables/ipset
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -70,13 +72,11 @@ ENV EDITOR=nano
 ENV VISUAL=nano
 
 # Install Claude
-USER root
-ADD https://claude.ai/install.sh /tmp/install_claude.sh
-RUN chown node /tmp/install_claude.sh
 USER node
+COPY npmrc /home/node/.npmrc
 ENV CLAUDE_CONFIG_DIR=/workspace/.claude
-ARG CLAUDE_CODE_VERSION=2.1.68
-RUN bash /tmp/install_claude.sh $CLAUDE_CODE_VERSION
+ADD --chmod=0544 --chown=node:node https://storage.googleapis.com/claude-code-dist-86c565f3-f756-42ad-8dfa-d59b1c096819/claude-code-releases/${CLAUDE_CODE_VERSION}/linux-x64/claude /home/node/.local/bin/claude
+RUN /home/node/.local/bin/claude install $CLAUDE_CODE_VERSION
 RUN chmod o+rw -R $CLAUDE_CONFIG_DIR
 
 USER root
@@ -124,10 +124,19 @@ ENV CLAUDE_CONFIG_DIR=/workspace/.claude
 ENV PIP_BREAK_SYSTEM_PACKAGES=1
 ENV XDG_CACHE_HOME=/workspace/.cache
 ENV GIT_SSH_COMMAND="ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=QUIET"
+
+# Set up /app directory for MCP tools
+USER root
+RUN mkdir -p /app && chown node:node /app
+RUN rm -rf /tmp/*
+
+FROM base AS runtime
 USER root
 COPY claude.pl /
 
 USER root
 RUN rm -rf /tmp/*
-ENTRYPOINT ["/usr/bin/perl", "/claude.pl"]
 
+USER root
+COPY claude.pl /
+ENTRYPOINT ["/usr/bin/perl", "/claude.pl"]
